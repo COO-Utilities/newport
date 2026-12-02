@@ -638,19 +638,31 @@ class StageController(HardwareMotionBase):
                                   f"command to stage {stage_id}")
         return ret
 
-    def stop(self, stage_id=1) -> str:
-        """ Stop any motion of the stage
+    def stop(self, stage_id=1, timeout: int = 5) -> str:
+        """ Stop any motion of the stage and wait until it has stopped
+
+        The controller does not reply to ST, so rather than waiting for a
+        reply this discards anything pending, then polls the state until the
+        stage is READY (or NOT REFERENCED, e.g. after stopping a home search).
 
         :param stage_id: int, stage position in the daisy chain starting with 1
-        :return: return from _send_command
+        :param timeout: int, seconds to wait for the stage to stop
+        :return: String, stage state after the stop (still "MOVING." if it did
+            not stop within the timeout), or "ERROR" if ST could not be sent
         """
 
-        if self._send_command(command="ST", stage_id=stage_id):
-            ret = self._return_parse_state(self._read_reply())
-        else:
-            ret = "ERROR"
+        if not self._send_command(command="ST", stage_id=stage_id):
+            self.report_error(f"Error stopping stage {stage_id}")
+            return "ERROR"
 
-        return ret
+        # Drop any unexpected output so it is not misread as the TS reply
+        self._clear_socket()
+
+        # Wait for the stage to decelerate to a stop
+        if not self._read_blocking(stage_id=stage_id, timeout=timeout):
+            self.report_error(f"Stage {stage_id} did not stop within {timeout} s")
+
+        return self.get_state(stage_id=stage_id)
 
     def get_state(self, stage_id=1) -> str:
         """ Current state of the stage
