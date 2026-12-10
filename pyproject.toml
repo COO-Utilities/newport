@@ -1,12 +1,13 @@
 [build-system]
 # Specifies the build system to use. 
-requires = ["setuptools>=77"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
 # Basic information about your project.
 name = "newport"
-version = "0.1.0" 
+# Version is taken from the latest git tag (e.g. v1.0.0) by setuptools-scm.
+dynamic = ["version"]
 dependencies = [
     "pyserial>=3.4",
     "hardware_device_base@git+https://github.com/COO-Utilities/hardware_device_base@v1.0.2"
@@ -52,3 +53,6 @@ py-modules = ["smc100pp", "cornerstone260"]
 pythonpath = [
     "."
 ]
+
+[tool.setuptools_scm]
+# Empty section enables setuptools-scm; the version comes from git tags.
